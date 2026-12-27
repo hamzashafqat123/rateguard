@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RateGuard - one quota, many servers</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>RateGuard</h1>
+      <p class="tagline">Two API servers, one token bucket per client. Every request below is a real HTTP call, spread over both servers.</p>
+    </div>
+    <nav><a href="/swagger">API docs</a><a href="/health">Health</a></nav>
+  </header>
+
+  <main>
+    <section class="system" aria-label="Servers">
+      <div id="instances" class="instances"></div>
+      <div class="store">
+        <p><strong>Shared store</strong> <span id="store-status">connecting</span></p>
+        <button type="button" id="store-toggle" disabled>Stop the store</button>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="status"></p>
+
+    <section id="clients" class="clients" aria-label="Simulated clients"></section>
+  </main>
+
+  <footer>
+    <span>The ceiling is capacity plus refill since the first counted request. Counts restart when the store does.</span>
+    <span>Hamza Shafqat &middot; <a href="https://hamza-shafqat.pages.dev">hamza-shafqat.pages.dev</a></span>
+  </footer>
+
+  <template id="client-template">
+    <article class="client">
+      <header>
+        <h2 data-name></h2>
+        <label class="switch"><input type="checkbox" data-auto checked> Traffic</label>
+      </header>
+      <p class="about" data-about></p>
+      <div class="bucket-row">
+        <div class="bucket" aria-hidden="true"><div class="water" data-water></div></div>
+        <div>
+          <p class="level"><span data-level></span><small data-capacity></small></p>
+          <p class="refill" data-refill></p>
+          <p class="decider" data-decider></p>
+        </div>
+      </div>
+      <div class="lanes" data-lanes aria-hidden="true"></div>
+      <dl>
+        <div><dt>Allowed</dt><dd data-allowed>0</dd></div>
+        <div><dt>Ceiling</dt><dd data-ceiling>0</dd></div>
+        <div><dt>Refused</dt><dd data-refused>0</dd></div>
+      </dl>
+      <button type="button" data-burst>Send 40 at once</button>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

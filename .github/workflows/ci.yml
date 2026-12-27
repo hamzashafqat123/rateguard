@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore RateGuard.sln
+
+      - name: Lint (dotnet format)
+        run: dotnet format RateGuard.sln --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build RateGuard.sln --no-restore -c Release
+
+      - name: Test against embedded Garnet
+        run: dotnet test RateGuard.sln --no-build -c Release
+
+      - name: Test against real Redis 7
+        run: dotnet test RateGuard.sln --no-build -c Release
+        env:
+          RATEGUARD_TEST_REDIS: localhost:6379

@@ -1,0 +1,41 @@
+# Two separate app containers sharing one real Redis. Open http://localhost:8204
+x-app: &app
+  build: .
+  image: rateguard-demo
+  depends_on:
+    redis:
+      condition: service_healthy
+
+x-env: &env
+  Demo__Redis: redis:6379
+  Demo__Instances__0__Name: A
+  Demo__Instances__0__Url: http://app-a:8080
+  Demo__Instances__1__Name: B
+  Demo__Instances__1__Url: http://app-b:8080
+
+services:
+  redis:
+    image: redis:7-alpine
+    # An evicted bucket would come back full, so Redis must never evict keys here.
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app-a:
+    <<: *app
+    environment:
+      <<: *env
+      Demo__Host: A
+    ports:
+      - "8204:8080"
+
+  app-b:
+    <<: *app
+    environment:
+      <<: *env
+      Demo__Host: B
+    ports:
+      - "8205:8080"

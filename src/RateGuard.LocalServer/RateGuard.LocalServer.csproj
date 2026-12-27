@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Garnet" Version="1.0.99" />
+  </ItemGroup>
+
+</Project>

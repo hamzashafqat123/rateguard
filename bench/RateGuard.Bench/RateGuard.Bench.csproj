@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RateGuard.LocalServer\RateGuard.LocalServer.csproj" />
+    <ProjectReference Include="..\..\src\RateGuard.Redis\RateGuard.Redis.csproj" />
+  </ItemGroup>
+
+</Project>

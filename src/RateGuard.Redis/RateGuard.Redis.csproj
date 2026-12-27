@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <EmbeddedResource Include="spend.lua" LogicalName="spend.lua" />
+    <PackageReference Include="StackExchange.Redis" Version="2.7.27" />
+    <ProjectReference Include="..\RateGuard.Core\RateGuard.Core.csproj" />
+  </ItemGroup>
+
+</Project>
