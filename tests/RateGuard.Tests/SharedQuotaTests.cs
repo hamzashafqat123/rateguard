@@ -29,13 +29,17 @@ public class SharedQuotaTests(RedisFixture redis, ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public async Task Under_sustained_load_no_window_exceeds_capacity_plus_refill()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(300)] // A slow machine: one request arrives, then nothing for a while.
+    public async Task Under_sustained_load_no_window_exceeds_capacity_plus_refill(int startupPauseMs)
     {
         await using var fleet = await Fleet.ConnectAsync(redis.Endpoint, Instances);
         var limit = new BucketLimit(capacity: 20, refill: 50, period: TimeSpan.FromSeconds(1));
         var key = Fleet.NewKey();
         var decisions = new ConcurrentBag<RateDecision>();
+        decisions.Add(await fleet.Limiters[0].SpendAsync(key, limit));
+        await Task.Delay(startupPauseMs);
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
         await Task.WhenAll(Enumerable.Range(0, Instances * 4).Select(worker => Task.Run(async () =>
@@ -49,11 +53,23 @@ public class SharedQuotaTests(RedisFixture redis, ITestOutputHelper output)
         var allowed = decisions.Where(d => d.Allowed).Select(d => (d.ClockMicros, 1)).ToList();
         Assert.True(Quota.WorstExcess(limit, allowed) <= 0);
 
-        // And it is not merely strict: with constant demand, everything that refilled was handed out.
-        var span = decisions.Max(d => d.ClockMicros) - decisions.Min(d => d.ClockMicros);
-        var offered = limit.Capacity + span * limit.Refill / limit.UnitsPerToken;
-        output.WriteLine($"{decisions.Count} requests, {allowed.Count} allowed, quota for {span / 1e6:F2} s was {offered}");
-        Assert.InRange(allowed.Count, offered - 1, offered);
+        // And it is not merely strict. Replayed in the order Redis saw them, one bucket makes the same decisions, so the
+        // servers together behave as one. This holds however unevenly the requests arrive, for example on a busy machine.
+        var inOrder = decisions.OrderBy(d => d.ClockMicros).ToList();
+        BucketState? state = null;
+        var expected = 0;
+        foreach (var decision in inOrder)
+        {
+            (state, var replayed) = TokenBucket.Spend(limit, state, decision.ClockMicros, 1);
+            expected += replayed.Allowed ? 1 : 0;
+        }
+
+        var span = inOrder[^1].ClockMicros - inOrder[0].ClockMicros;
+        var pause = inOrder.Zip(inOrder.Skip(1), (first, second) => second.ClockMicros - first.ClockMicros).Max();
+        output.WriteLine(
+            $"{decisions.Count} requests in {span / 1e6:F2} s, longest pause {pause / 1e3:F0} ms: "
+            + $"{allowed.Count} allowed, one bucket would allow {expected}");
+        Assert.Equal(expected, allowed.Count);
     }
 
     [Fact]

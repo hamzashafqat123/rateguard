@@ -72,12 +72,12 @@ Clients are identified by signed-in user, or by network address if anonymous. Be
 
 ## How I know it works
 
-69 tests run against a real server, not a mock. Four limiters, each with its own connection, attack one key in parallel.
+74 tests. All but the four for the retry rule run against a real server, not a mock. Four limiters, each with its own connection, attack one key in parallel.
 
 | Test | Result |
 |---|---|
 | 2,000 parallel requests, quota of 100, five rounds | Exactly 100 allowed every round |
-| 3 seconds of constant demand, quota 20 + 50 per second | Every possible time window stays within the quota, and nothing that refilled is wasted (169 or 170 allowed, matching the quota each time) |
+| 3 seconds of constant demand, quota 20 + 50 per second | Every possible time window stays within the quota. Replayed through a single bucket, the four limiters allow exactly the same number, with steady traffic and after a pause |
 | Same arithmetic, but a separate read and write (tests only) | Correct when used alone. With four servers and one request each in flight, it allowed 299 to 339 on a quota of 100 over ten runs |
 | RateGuard on a server told not to run scripts atomically | Breaks: 133 to 210 allowed on a quota of 100 over ten runs |
 
@@ -90,6 +90,7 @@ The whole suite passed ten times in a row. I also broke the code on purpose and 
 | Remove the cap on refill | 1 failed |
 | Let the key expire before the bucket is full | 2 failed |
 | Remove the `NOSCRIPT` fallback | 12 failed |
+| Retry after any Redis error | 3 failed |
 | Let every request through a half-open breaker | 1 failed |
 
 ## Benchmark
